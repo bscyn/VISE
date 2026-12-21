@@ -3332,6 +3332,7 @@ void test_menu_i18n_review_regressions() {
     }
     MenuI18n i18n(tmp.path);
     CHECK(i18n.set_language("ko-KR"));
+    CHECK(i18n.active_language_needs_cjk());
     const auto corpus = i18n.collect_active_utf8_corpus();
     for (const auto* warning : {"NPC disguise active. Restore your original protagonist before saving.",
                                 "Story save submitted while disguised. Restore your protagonist before saving again."}) {
@@ -3564,6 +3565,12 @@ void test_community_locale_packs() {
           "장비 세트 적용 'Night' | 차량: Bravado Banshee (오른쪽/F7/X: 삭제)");
     CHECK(i18n.translate("Apply loadout 'A | Plate: B' | Plate: ABC | Paint: Red | Teleports to saved spot (Right/F7/X: Delete)") ==
           "장비 세트 적용 'A | Plate: B' | 번호판: ABC | 도색: Red | 저장한 위치로 순간이동 (오른쪽/F7/X: 삭제)");
+    CHECK(i18n.translate("Apply loadout 'Joe's Ride' | Vehicle: Banshee | Plate: ABC' (Right/F7/X: Delete)") ==
+          "장비 세트 적용 'Joe's Ride' | 차량: Banshee | 번호판: ABC' (오른쪽/F7/X: 삭제)");
+    CHECK(i18n.translate("Apply loadout 'Night' | Plate: ABC' | Paint: Red (Right/F7/X: Delete)") ==
+          "장비 세트 적용 'Night' | 번호판: ABC' | 도색: Red (오른쪽/F7/X: 삭제)");
+    CHECK(i18n.translate("Apply loadout 'Night' (Right/F7/X: Delete)") ==
+          "장비 세트 적용 'Night' (오른쪽/F7/X: 삭제)");
     CHECK(i18n.translate("model_id | FILTER: Banshee") == "model_id | 필터: Banshee");
     CHECK(i18n.translate("Vehicle Menu") == "차량 메뉴");
     CHECK(i18n.translate("Wardrobe") == "옷장");

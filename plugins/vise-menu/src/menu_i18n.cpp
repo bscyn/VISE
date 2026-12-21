@@ -919,6 +919,18 @@ bool ends_with(std::string_view s, std::string_view suffix) noexcept {
     return s.size() >= suffix.size() && s.substr(s.size() - suffix.size()) == suffix;
 }
 
+// The opening quote is already consumed. Names can contain apostrophes and pipes.
+std::size_t loadout_name_end(std::string_view text) noexcept {
+    for (auto q = text.find('\''); q != std::string_view::npos; q = text.find('\'', q + 1)) {
+        const auto after = text.substr(q + 1);
+        if (after.empty() || after.starts_with(" | Vehicle: ") || after.starts_with(" | Plate: ") ||
+            after.starts_with(" | Paint: ") || after.starts_with(" | Teleports to saved spot")) {
+            return q;
+        }
+    }
+    return std::string_view::npos;
+}
+
 // Handles dynamic counter / parameterized UI strings in zh-CN cleanly without
 // needing thousands of hard-coded number combinations.
 // Match composed text at the display boundary. Keep IDs, coordinates, paths and
@@ -1026,18 +1038,7 @@ std::string zh_menu_fields(std::string_view key) {
     if (auto x=between("Permanently deletes loadout '","' from loadouts.json.");!x.empty())
         return "永久删除配置“" + std::string(x) + "”。";
     if (auto x=between("Apply loadout '"," (Right/F7/X: Delete)");!x.empty()) {
-        // The loadout name is user text: split it off at the closing quote (the
-        // first quote followed by a known field separator or the end) and only
-        // rewrite the template fields that follow it.
-        std::size_t close = V::npos;
-        for (std::size_t q = x.find('\''); q != V::npos; q = x.find('\'', q + 1)) {
-            const auto after = x.substr(q + 1);
-            if (after.empty() || after.starts_with(" | Vehicle: ") || after.starts_with(" | Plate: ") ||
-                after.starts_with(" | Paint: ") || after.starts_with(" | Teleports to saved spot")) {
-                close = q;
-                break;
-            }
-        }
+        const auto close = loadout_name_end(x);
         if (close != V::npos) {
             std::string rest(x.substr(close + 1));
             replace(rest, " | Vehicle: ", " · 载具：");
@@ -2546,7 +2547,7 @@ std::vector<LocaleDescriptor> MenuI18n::available_locales() const {
 bool MenuI18n::active_language_needs_cjk() const {
     std::lock_guard<std::mutex> lk(mutex_);
     if (active_language_ == "zh-CN" || active_language_ == "zh-TW" ||
-        active_language_ == "ja" || active_language_ == "ko") {
+        active_language_ == "ja" || active_language_ == "ko" || active_language_ == "ko-KR") {
         return true;
     }
     if (const auto it = overrides_.find(active_language_); it != overrides_.end()) {
@@ -2637,9 +2638,10 @@ std::string MenuI18n::translate_locked(const std::string& code, std::string_view
                 V rest = key;
                 if (loadout) {
                     rest.remove_suffix(remove.size());
-                    const auto close = rest.ends_with("'") ? rest.size() - 1 : rest.rfind("' | ");
-                    if (close == V::npos || close < apply.size()) return std::string(key);
-                    result = tr(apply) + std::string(rest.substr(apply.size(), close + 1 - apply.size()));
+                    rest.remove_prefix(apply.size());
+                    const auto close = loadout_name_end(rest);
+                    if (close == V::npos) return std::string(key);
+                    result = tr(apply) + std::string(rest.substr(0, close + 1));
                     rest.remove_prefix(close + 1);
                     if (rest.starts_with(" | ")) {
                         result += " | ";
