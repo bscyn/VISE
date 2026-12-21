@@ -221,6 +221,10 @@ For design details, lifetime rules, and GTA VI engine internals, see [docs/archi
 
 ## Quick Install & Diagnostics (`vise-manage`)
 
+**Rolling back to a version without Korean support**
+
+Before running the older installer, use this version of `vise-manage.py uninstall --target "<runner>" --dry-run` to review the changes. Run it again without `--dry-run` and check that any previous `plugins/locales/ko-KR.json` was restored before installing the older version. Older tools can drop the Korean file from the install record.
+
 Use the zero-dependency Python 3 CLI (`scripts/vise-manage.py` via `vise-manage.ps1` / `vise-manage.sh`) to install VISE safely, diagnose runner health and `vise.log`, toggle plugins/scripts, scaffold a new mod, search the `1.0.2.1` native/asset catalogs offline (`lookup`), or strict-validate Luau scripts (`validate`) — see [docs/installer-cli.md](docs/installer-cli.md) and [docs/getting-started.md](docs/getting-started.md):
 
 ```powershell

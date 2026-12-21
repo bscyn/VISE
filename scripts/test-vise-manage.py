@@ -3842,6 +3842,30 @@ local api = require( --[[ shared API ]] "api")
                 {"xinput1_4.dll": b"FOREIGN", "game.exe": b"GAME", "scripts/lib/util.luau": b"-- my edit\n"},
             )
 
+    def test_korean_locale_rollback_restores_previous_pack(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            rel = "plugins/locales/ko-KR.json"
+            pack = target / rel
+            pack.parent.mkdir(parents=True)
+            pack.write_bytes(b"bundled")
+            backup = pack.with_name(pack.name + ".pre-vise.bak")
+            backup.write_bytes(b"personal")
+            record = target / ".vise-manage-manifest.json"
+            record.write_text(json.dumps({
+                "schema": "vise.manage-manifest.v1", "platform": "windows",
+                "files": [{"path": rel, "sha256": hashlib.sha256(pack.read_bytes()).hexdigest()}],
+            }), encoding="utf-8")
+            preview = run_cli("uninstall", "--target", str(target), "--dry-run")
+            self.assertEqual(preview.returncode, 0, preview.stdout + preview.stderr)
+            self.assertIn(rel, preview.stdout)
+            self.assertEqual(pack.read_bytes(), b"bundled")
+            self.assertTrue(record.exists())
+            result = run_cli("uninstall", "--target", str(target))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(pack.read_bytes(), b"personal")
+            self.assertFalse(record.exists())
+
     def test_uninstall_ignores_record_entries_vise_could_not_have_written(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

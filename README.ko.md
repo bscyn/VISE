@@ -72,7 +72,7 @@ VODKA Launcher, AmericasLauncher, Ignition, XSEmu, VILauncher, ViceLauncher, Min
 
 [VODKA 0.7.0](https://github.com/skuza-oss/vodka/blob/v0.7.0/README.md#mods)에서는 설치 후 **Mods → VISE**에서 로더와 플러그인, Luau 스크립트를 관리합니다. 런처의 **Native mods** 스위치는 별도의 `mods/` 로더를 제어합니다.
 
-`Install-VISE.cmd`에서 위아래 키로 **VISE Menu**, **Kerosene + VISE Menu**, **Kerosene only**, **None** 중 하나를 선택합니다. Kerosene은 배포본에 포함된 지정 버전의 `optional/kerosene.zip`에서 오프라인으로 설치합니다. 선택을 건너뛰려면 `--no-trainer`를 사용하세요. Kerosene(`F4`)과 VISE 메뉴(`Insert`)를 함께 쓸 수 있도록 `ViceHook.ini`의 다시 불러오기 키를 Scroll Lock(`reload_key=145`)으로 설정합니다. 새 `vise.ini`의 `[luau]`에는 `enable_overlay = true`, `game_tick = frame`, `max_scripts = 32`가 적용됩니다.
+`Install-VISE.cmd`에서 위아래 키로 **VISE Menu**, **Kerosene + VISE Menu**, **Kerosene only**, **None** 중 하나를 선택합니다. Kerosene은 배포본에 포함된 지정 버전의 `optional/kerosene.zip`에서 오프라인으로 설치합니다. 선택을 건너뛰려면 `--no-trainer`를 사용하세요. Kerosene(`F4`)과 VISE 메뉴(`Insert`)를 함께 쓸 수 있도록 `ViceHook.ini`의 다시 불러오기 키를 Scroll Lock(`reload_key=145`)으로 설정합니다. 새 `vise.ini`의 `[vise]`에는 `enable_overlay = true`와 `game_tick = frame`이, `[luau]`에는 `max_scripts = 64`가 적용됩니다.
 
 **로더 충돌 방지**를 위해 러너 옆에 VISE의 `xinput1_4.dll`을 그대로 두세요. 다른 로더의 같은 이름 파일을 넣으면 덮어씁니다. 일반 `.asi` 모드는 `plugins/`에, `.luau` 파일은 `scripts/`에 넣습니다.
 
@@ -233,6 +233,10 @@ flowchart LR
 ---
 
 ## 빠른 설치 및 진단 (`vise-manage`)
+
+**한국어를 지원하지 않는 버전으로 되돌리는 경우**
+
+구버전 도구로 설치 기록을 덮어쓰면 한국어 파일의 복원 정보가 사라질 수 있습니다. 현재 버전의 `vise-manage.py uninstall --target "<러너 경로>" --dry-run`으로 변경 사항을 확인한 뒤 `--dry-run`을 빼고 실행하십시오. 이전에 사용하던 `plugins/locales/ko-KR.json`이 있었다면 복원 여부를 확인한 뒤 구버전을 설치하십시오.
 
 추가 패키지가 필요 없는 Python 3 CLI(`scripts/vise-manage.py`, `vise-manage.ps1` 또는 `vise-manage.sh`로 실행)로 VISE를 설치하고 러너 상태와 `vise.log`를 진단합니다. 플러그인과 스크립트 전환, 새 모드 생성, 1.0.2.1 네이티브 및 에셋 오프라인 검색(`lookup`), Luau 엄격 검사(`validate`)도 지원합니다. [설치 CLI](docs/installer-cli.md)와 [시작 안내](docs/getting-started.md)를 참고하세요.
 
