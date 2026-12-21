@@ -410,6 +410,7 @@ class ViseManageTests(unittest.TestCase):
             "plugins/locales/de.json",
             "plugins/locales/es.json",
             "plugins/locales/fr.json",
+            "plugins/locales/ko-KR.json",
             "plugins/locales/pt-BR.json",
             "plugins/locales/ru.json",
             "plugins/locales/tr.json",

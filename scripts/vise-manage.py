@@ -2030,6 +2030,7 @@ _OFFICIAL_LOCALE_FILES = frozenset({
     "plugins/locales/de.json",
     "plugins/locales/es.json",
     "plugins/locales/fr.json",
+    "plugins/locales/ko-kr.json",
     "plugins/locales/pt-br.json",
     "plugins/locales/ru.json",
     "plugins/locales/tr.json",

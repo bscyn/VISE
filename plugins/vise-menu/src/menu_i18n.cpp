@@ -2570,6 +2570,87 @@ std::string MenuI18n::translate_locked(const std::string& code, std::string_view
         if (const auto exact = lookup_override(key); !exact.empty()) {
             return std::string(exact);
         }
+        if (code == "ko-KR") {
+            // Catalogue help combines reusable phrases with model IDs, hashes and coordinates.
+            // Preserve the variable fields and never interpret a translation as a format string.
+            using V = std::string_view;
+            const auto tr = [&](V part) {
+                const auto hit = lookup_override(part);
+                return std::string(hit.empty() ? part : hit);
+            };
+            for (V prefix : {"Enter: Play | Right/F7/X: Toggle Favorite | Key: ",
+                             "Enter: Play | Right/F7/X: Unfavorite | Key: "}) {
+                if (key.starts_with(prefix)) return tr(prefix) + std::string(key.substr(prefix.size()));
+            }
+            constexpr V rescan = " for active, disabled, and example .luau mods.";
+            if (key.starts_with("Rescans ") && key.ends_with(rescan)) {
+                return tr("Rescans") + ": " + std::string(key.substr(8, key.size() - 8 - rescan.size()));
+            }
+            constexpr V intro = "so open-world intro scenes & launchers stream in cleanly.";
+            if (key.starts_with("Teleports near ") && key.ends_with(intro)) {
+                const auto trigger = key.find(" start trigger ");
+                if (trigger != V::npos && trigger >= 15) {
+                    return std::string(key.substr(15, trigger - 15)) + " " +
+                           std::string(key.substr(trigger + 15, key.size() - trigger - 15 - intro.size())) + tr(intro);
+                }
+            }
+            constexpr V equip = "Enter to equip, Right/F7 to unequip.";
+            if (key.starts_with("Browse ")) {
+                const bool model = key.starts_with("Browse & search ");
+                const V prefix = model ? "Browse & search " : "Browse ";
+                const V sep = model ? " named " : " ";
+                const V suffix = model ? " ped models." : " item(s) - Enter to equip, Right/F7 to unequip.";
+                const auto pos = key.find(sep, prefix.size());
+                if (key.ends_with(suffix) && pos != V::npos && pos + sep.size() < key.size() - suffix.size()) {
+                    const auto category = key.substr(pos + sep.size(), key.size() - suffix.size() - pos - sep.size());
+                    return tr(category) + " (" + std::string(key.substr(prefix.size(), pos - prefix.size())) +
+                           ") | " + tr(model ? "Browse & search" : equip);
+                }
+            }
+            constexpr V travel = " via safe ground-sweep teleport.";
+            if (key.ends_with(travel)) {
+                const auto pos = key.find(" (");
+                const auto end = key.size() - travel.size();
+                if (pos != V::npos && pos < end) {
+                    const auto region = key.substr(0, key.substr(0, pos).rfind(' '));
+                    return tr(region) + std::string(key.substr(pos, end - pos)) + " " + tr(travel.substr(1));
+                }
+            }
+            constexpr V scenario = " in place via TASK_START_SCENARIO_IN_PLACE_HASH.";
+            if (key.starts_with("Plays '") && key.ends_with(scenario)) {
+                return tr("Plays") + " " + std::string(key.substr(6, key.size() - 6 - scenario.size()))
+                    + " (TASK_START_SCENARIO_IN_PLACE_HASH)";
+            }
+            if (key.find(" | ") != V::npos) {
+                std::string result;
+                for (V rest = key; ; ) {
+                    const auto split = rest.find(" | ");
+                    const V part = rest.substr(0, split);
+                    if (const auto hash = part.find(" [0x"); hash != V::npos) {
+                        const V action = part.substr(0, hash);
+                        constexpr V animal = "Enter to spawn ";
+                        constexpr V role = " as bodyguard";
+                        if (action.starts_with(animal) && action.ends_with(role)) {
+                            result += tr("Enter to spawn as bodyguard") + ": " +
+                                      std::string(action.substr(animal.size(), action.size() - animal.size() - role.size()));
+                        } else {
+                            result += tr(action);
+                        }
+                        result += part.substr(hash);
+                    } else if (const auto sep = part.find(": "); sep != V::npos &&
+                               (part.starts_with("Script: ") || part.starts_with("Bare script: ") ||
+                                part.starts_with("Stage 1: ") || part.starts_with("Stage 1 hash: "))) {
+                        result += tr(part.substr(0, sep)) + ": " + tr(part.substr(sep + 2));
+                    } else {
+                        result += tr(part);
+                    }
+                    if (split == V::npos) break;
+                    result += " | ";
+                    rest.remove_prefix(split + 3);
+                }
+                return result;
+            }
+        }
         if (code == "zh-CN") {
             using V = std::string_view;
             // Language data lives outside the binary. Keep bare words scoped to clothing.
@@ -2678,6 +2759,15 @@ std::string MenuI18n::translate(std::string_view key) const {
 
 std::string MenuI18n::translate_builtin(std::string_view key) const {
     std::lock_guard<std::mutex> lk(mutex_);
+    // Save warnings must remain independent of user-editable locale files.
+    if (active_language_ == "ko-KR") {
+        if (key == "NPC disguise active. Restore your original protagonist before saving.") {
+            return "NPC로 변신 중입니다. 저장하기 전에 원래 주인공을 복원하세요.";
+        }
+        if (key == "Story save submitted while disguised. Restore your protagonist before saving again.") {
+            return "NPC로 변신한 상태에서 저장을 요청했습니다. 다시 저장하기 전에 주인공을 복원하세요.";
+        }
+    }
     if (active_language_ == "zh-CN") {
         const auto& tbl = builtin_zh_cn_table();
         if (const auto it = tbl.find(key); it != tbl.end() && !it->second.empty()) {
