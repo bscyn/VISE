@@ -3318,6 +3318,10 @@ void test_menu_i18n_review_regressions() {
 
     ScopedTempDir tmp("i18n_review");
     {
+        std::ofstream ko(tmp.path / "ko-KR.json", std::ios::binary);
+        ko << R"json({"Settings":"Custom"})json";
+    }
+    {
         std::ofstream zh(tmp.path / "zh-CN.json", std::ios::binary);
         zh << R"json({
             "Self Menu": "玩家选项 job_id",
@@ -3327,6 +3331,14 @@ void test_menu_i18n_review_regressions() {
         })json";
     }
     MenuI18n i18n(tmp.path);
+    CHECK(i18n.set_language("ko-KR"));
+    const auto corpus = i18n.collect_active_utf8_corpus();
+    for (const auto* warning : {"NPC disguise active. Restore your original protagonist before saving.",
+                                "Story save submitted while disguised. Restore your protagonist before saving again."}) {
+        const auto text = i18n.translate_builtin(warning);
+        CHECK(text != warning);
+        CHECK(corpus.find(text) != std::string::npos);
+    }
     CHECK(i18n.set_language("zh-CN"));
 
     // Exact overrides are returned verbatim; no identifier rewriting.
@@ -3548,6 +3560,11 @@ void test_community_locale_packs() {
 
     CHECK(i18n.set_language("ko-KR"));
     CHECK(i18n.translate("MAIN MENU") == "메인 메뉴");
+    CHECK(i18n.translate("Apply loadout 'Night' | Vehicle: Bravado Banshee (Right/F7/X: Delete)") ==
+          "장비 세트 적용 'Night' | 차량: Bravado Banshee (오른쪽/F7/X: 삭제)");
+    CHECK(i18n.translate("Apply loadout 'A | Plate: B' | Plate: ABC | Paint: Red | Teleports to saved spot (Right/F7/X: Delete)") ==
+          "장비 세트 적용 'A | Plate: B' | 번호판: ABC | 도색: Red | 저장한 위치로 순간이동 (오른쪽/F7/X: 삭제)");
+    CHECK(i18n.translate("model_id | FILTER: Banshee") == "model_id | 필터: Banshee");
     CHECK(i18n.translate("Vehicle Menu") == "차량 메뉴");
     CHECK(i18n.translate("Wardrobe") == "옷장");
     CHECK(i18n.translate("World Chaos") == "도시 대혼란");

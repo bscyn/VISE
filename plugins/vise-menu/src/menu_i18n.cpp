@@ -2105,6 +2105,13 @@ std::string translate_zh_cn_dynamic(std::string_view key) {
 
 constexpr std::size_t kMinPrefixStem = 4u;
 constexpr std::string_view kFullwidthColon = "：";
+constexpr std::pair<std::string_view, std::string_view> kKoreanSaveWarnings[] = {
+    {"NPC disguise active. Restore your original protagonist before saving.",
+     "NPC로 변신 중입니다. 저장하기 전에 원래 주인공을 복원하세요."},
+    {"Story save submitted while disguised. Restore your protagonist before saving again.",
+     "NPC로 변신한 상태에서 저장을 요청했습니다. 다시 저장하기 전에 주인공을 복원하세요."},
+};
+
 constexpr std::string_view kPrefixBoundaries = ": ('\"";
 
 bool uses_fullwidth_colon(std::string_view code) noexcept {
@@ -2621,9 +2628,25 @@ std::string MenuI18n::translate_locked(const std::string& code, std::string_view
                 return tr("Plays") + " " + std::string(key.substr(6, key.size() - 6 - scenario.size()))
                     + " (TASK_START_SCENARIO_IN_PLACE_HASH)";
             }
-            if (key.find(" | ") != V::npos) {
+            // A saved name can itself contain a pipe or a field label.
+            constexpr V apply = "Apply loadout '";
+            constexpr V remove = " (Right/F7/X: Delete)";
+            const bool loadout = key.starts_with(apply) && key.ends_with(remove);
+            if (loadout || key.find(" | ") != V::npos) {
                 std::string result;
-                for (V rest = key; ; ) {
+                V rest = key;
+                if (loadout) {
+                    rest.remove_suffix(remove.size());
+                    const auto close = rest.ends_with("'") ? rest.size() - 1 : rest.rfind("' | ");
+                    if (close == V::npos || close < apply.size()) return std::string(key);
+                    result = tr(apply) + std::string(rest.substr(apply.size(), close + 1 - apply.size()));
+                    rest.remove_prefix(close + 1);
+                    if (rest.starts_with(" | ")) {
+                        result += " | ";
+                        rest.remove_prefix(3);
+                    }
+                }
+                while (!rest.empty()) {
                     const auto split = rest.find(" | ");
                     const V part = rest.substr(0, split);
                     if (const auto hash = part.find(" [0x"); hash != V::npos) {
@@ -2641,13 +2664,18 @@ std::string MenuI18n::translate_locked(const std::string& code, std::string_view
                                (part.starts_with("Script: ") || part.starts_with("Bare script: ") ||
                                 part.starts_with("Stage 1: ") || part.starts_with("Stage 1 hash: "))) {
                         result += tr(part.substr(0, sep)) + ": " + tr(part.substr(sep + 2));
+                    } else if (const auto hit = lookup_override(part); !hit.empty()) {
+                        result += hit;
+                    } else if (auto prefix = translate_by_prefix(part, fullwidth_colon, lookup_override); !prefix.empty()) {
+                        result += prefix;
                     } else {
-                        result += tr(part);
+                        result += part;
                     }
                     if (split == V::npos) break;
                     result += " | ";
                     rest.remove_prefix(split + 3);
                 }
+                if (loadout) result += tr(remove);
                 return result;
             }
         }
@@ -2761,11 +2789,8 @@ std::string MenuI18n::translate_builtin(std::string_view key) const {
     std::lock_guard<std::mutex> lk(mutex_);
     // Save warnings must remain independent of user-editable locale files.
     if (active_language_ == "ko-KR") {
-        if (key == "NPC disguise active. Restore your original protagonist before saving.") {
-            return "NPC로 변신 중입니다. 저장하기 전에 원래 주인공을 복원하세요.";
-        }
-        if (key == "Story save submitted while disguised. Restore your protagonist before saving again.") {
-            return "NPC로 변신한 상태에서 저장을 요청했습니다. 다시 저장하기 전에 주인공을 복원하세요.";
+        for (const auto& [source, text] : kKoreanSaveWarnings) {
+            if (key == source) return std::string(text);
         }
     }
     if (active_language_ == "zh-CN") {
@@ -2805,6 +2830,9 @@ std::string MenuI18n::collect_active_utf8_corpus() const {
         (void)code;
         corpus += ov.display_name;
         corpus.push_back(' ');
+    }
+    if (active_language_ == "ko-KR") {
+        for (const auto& warning : kKoreanSaveWarnings) corpus += warning.second;
     }
     if (active_language_ == "zh-CN") {
         for (const auto& [k, v] : builtin_zh_cn_table()) {
